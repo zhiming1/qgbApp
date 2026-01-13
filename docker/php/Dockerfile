@@ -1,12 +1,40 @@
-FROM php:8.3-fpm
+FROM php:8.3-fpm-alpine
 
-# 基础依赖
-RUN apt-get update && apt-get install -y \
-    git unzip libzip-dev libpng-dev libonig-dev libxml2-dev \
-    && docker-php-ext-install pdo_mysql mbstring zip bcmath
+# 安装必要系统依赖 & Laravel 常用扩展
+RUN apk add --no-cache \
+    bash \
+    git \
+    zip \
+    unzip \
+    curl \
+    oniguruma-dev \
+    icu-dev \
+    libzip-dev \
+    libpng-dev \
+    freetype-dev \
+    jpeg-dev \
+    && docker-php-ext-configure gd \
+    --with-freetype \
+    --with-jpeg \
+    && docker-php-ext-install \
+    pdo \
+    pdo_mysql \
+    mbstring \
+    intl \
+    zip \
+    gd \
+    bcmath \
+    && rm -rf /var/cache/apk/*
 
 # 安装 Composer
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
-# 容器里的工作目录
 WORKDIR /var/www/html
+
+# 安装 tzdata 设置时区
+RUN apk add --no-cache tzdata \
+    && cp /usr/share/zoneinfo/Asia/Shanghai /etc/localtime \
+    && echo "Asia/Shanghai" > /etc/timezone \
+    && apk del tzdata
+
+CMD ["php-fpm"]
